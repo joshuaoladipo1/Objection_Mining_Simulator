@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Objection Pattern Mining Engine</title>
+    <meta name="description" content="Diagnose root causes and build judgment">
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiT2JqZWN0aW9uIE1pbmluZyIsInNob3J0X25hbWUiOiJPYmplY3Rpb25zIiwic3RhcnRfdXJsIjoiLiIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMwZjE3MmEiLCJ0aGVtZV9jb2xvciI6IiMzYjgyZjYifQ==">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid #1e293b;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #f1f5f9;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        .level-badge {
+            display: inline-block;
+            background: #1e293b;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 12px;
+            color: #3b82f6;
+            font-weight: 500;
+        }
+
+        .input-section {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .input-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 0.9rem;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: #3b82f6;
+            border-bottom-color: #3b82f6;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        textarea, input, select {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 12px;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            font-family: inherit;
+            margin-bottom: 16px;
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .context-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .file-upload {
+            border: 2px dashed #334155;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .file-upload:hover {
+            border-color: #3b82f6;
+            background: #0f172a;
+        }
+
+        .file-upload.dragging {
+            border-color: #3b82f6;
+            background: #1e40af20;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        button:disabled {
+            background: #334155;
+            cursor: not-allowed;
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.visible {
+            display: block;
+        }
+
+        .result-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .score-item {
+            text-align: center;
+            padding: 16px;
+            background: #0f172a;
+            border-radius: 8px;
+        }
+
+        .score-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #3b82f6;
+            margin-bottom: 4px;
+        }
+
+        .score-label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .output-section {
+            background: #0f172a;
+            border-left: 3px solid #3b82f6;
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+        }
+
+        .output-section h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .output-section p {
+            color: #e2e8f0;
+            line-height: 1.6;
+        }
+
+        .counter-moves {
+            margin-top: 24px;
+        }
+
+        .counter-move {
+            background: #0f172a;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 3px solid #64748b;
+        }
+
+        .counter-move-title {
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+
+        .counter-move-line {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        .next-level {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 24px;
+        }
+
+        .next-level h3 {
+            margin-bottom: 12px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .actions button {
+            flex: 1;
+        }
+
+        .btn-secondary {
+            background: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 3px solid #334155;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .history-section {
+            margin-top: 40px;
+        }
+
+        .history-item {
+            background: #1e293b;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .history-item:hover {
+            background: #334155;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .history-date {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .history-score {
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        .fatal-error {
+            background: #7f1d1d;
+            color: #fca5a5;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+
+        .success-message {
+            background: #14532d;
+            color: #86efac;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+
+        .error-library {
+            margin-top: 40px;
+        }
+
+        .error-item {
+            background: #1e293b;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .error-count {
+            background: #7f1d1d;
+            color: #fca5a5;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 12px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .score-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Mode 1: Objection Pattern Mining</h1>
+            <p class="subtitle">Diagnose root causes. Build judgment.</p>
+            <div class="level-badge">Level <span id="currentLevel">1</span></div>
+        </header>
+
+        <div class="setup-box" id="audioSetupBox" style="display: none; background: rgba(59, 130, 246, 0.1); border: 1px solid #3b82f6; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+            <h4 style="color: #3b82f6; margin-bottom: 8px;">🎙️ Audio Transcription Setup</h4>
+            <p style="color: #93c5fd; font-size: 0.9rem; margin-bottom: 8px;">To transcribe audio files, you need an OpenAI API key (used for Whisper speech-to-text).</p>
+            <p style="color: #93c5fd; font-size: 0.9rem; margin-bottom: 8px;"><strong>Get API key:</strong> <a href="https://platform.openai.com/api-keys" target="_blank" style="color: #60a5fa; text-decoration: underline;">platform.openai.com/api-keys</a></p>
+            <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px;">Cost: ~$0.006 per minute of audio. A 60-min call = $0.36. You'll need to add a payment method to your OpenAI account.</p>
+            <div id="apiKeyStatus"></div>
+        </div>
+
+        <div id="inputSection" class="input-section">
+            <div class="input-tabs">
+                <button class="tab active" onclick="switchTab('text')">Text Input</button>
+                <button class="tab" onclick="switchTab('audio')">Audio File</button>
+            </div>
+
+            <div id="textTab" class="tab-content active">
+                <label>Paste transcript or notes (messy is fine)</label>
+                <textarea id="transcriptInput" placeholder="Example:
+Them: 'This sounds interesting but we're pretty busy right now.'
+Me: 'I totally understand. When would be a better time to revisit this?'
+Them: 'Not sure, just send some info and we'll review.'
+
+OR just dump your raw notes..."></textarea>
+
+                <div class="context-grid">
+                    <div>
+                        <label>Product/Solution</label>
+                        <input type="text" id="productInput" placeholder="e.g. Compliance SaaS">
+                    </div>
+                    <div>
+                        <label>ICP/Role</label>
+                        <input type="text" id="icpInput" placeholder="e.g. CFO, 200-500 employees">
+                    </div>
+                    <div>
+                        <label>Deal Size</label>
+                        <input type="text" id="dealSizeInput" placeholder="e.g. $25k ARR">
+                    </div>
+                    <div>
+                        <label>Stage</label>
+                        <select id="stageInput">
+                            <option value="discovery">Discovery</option>
+                            <option value="demo">Demo/Pitch</option>
+                            <option value="proposal">Proposal</option>
+                            <option value="negotiation">Negotiation</option>
+                            <option value="stalled">Stalled/Ghost</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div id="audioTab" class="tab-content">
+                <label>Upload audio file</label>
+                <div class="file-upload" id="fileUpload">
+                    <div class="upload-icon">🎤</div>
+                    <p>Drop audio file here or click to browse</p>
+                    <p style="font-size: 0.85rem; color: #64748b; margin-top: 8px;">
+                        MP3, WAV, M4A supported (max 25MB)
+                    </p>
+                </div>
+                <input type="file" id="audioFile" accept="audio/*">
+                <div id="audioFileName" style="margin-top: 12px; color: #94a3b8; font-size: 0.9rem;"></div>
+                
+                <button class="btn" onclick="transcribeAudioFile()" id="transcribeBtn" style="margin-top: 12px; background: #3b82f6; display: none;">
+                    Transcribe Audio
+                </button>
+                <div id="transcriptionStatus" style="color: #94a3b8; font-size: 0.9rem; margin-top: 12px;"></div>
+                
+                <div style="background: #0f172a; padding: 16px; border-radius: 8px; margin-top: 16px;">
+                    <p style="font-size: 0.9rem; color: #94a3b8;">
+                        📝 Click "Transcribe Audio" after uploading. Transcription takes 30-60 seconds depending on file length.
+                    </p>
+                </div>
+
+                <div class="context-grid" style="margin-top: 20px;">
+                    <div>
+                        <label>Product/Solution</label>
+                        <input type="text" id="productInputAudio" placeholder="e.g. Compliance SaaS">
+                    </div>
+                    <div>
+                        <label>ICP/Role</label>
+                        <input type="text" id="icpInputAudio" placeholder="e.g. CFO, 200-500 employees">
+                    </div>
+                    <div>
+                        <label>Deal Size</label>
+                        <input type="text" id="dealSizeInputAudio" placeholder="e.g. $25k ARR">
+                    </div>
+                    <div>
+                        <label>Stage</label>
+                        <select id="stageInputAudio">
+                            <option value="discovery">Discovery</option>
+                            <option value="demo">Demo/Pitch</option>
+                            <option value="proposal">Proposal</option>
+                            <option value="negotiation">Negotiation</option>
+                            <option value="stalled">Stalled/Ghost</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <button id="analyzeBtn" onclick="analyzeObjections()">Analyze Objections</button>
+        </div>
+
+        <div id="loadingSection" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Running diagnostic analysis...</p>
+        </div>
+
+        <div id="resultsSection" class="results">
+            <div class="result-card">
+                <h2 style="margin-bottom: 20px;">Diagnostic Results</h2>
+                
+                <div class="score-grid">
+                    <div class="score-item">
+                        <div class="score-value" id="totalScore">0</div>
+                        <div class="score-label">Total Score</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-value" id="rootCauseScore">0</div>
+                        <div class="score-label">Root Cause</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-value" id="gateScore">0</div>
+                        <div class="score-label">Gate Classification</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-value" id="controlScore">0</div>
+                        <div class="score-label">Control</div>
+                    </div>
+                </div>
+
+                <div id="fatalErrorSection"></div>
+
+                <div class="output-section">
+                    <h3>Outcome</h3>
+                    <p id="outcome"></p>
+                </div>
+
+                <div class="output-section">
+                    <h3>Wrong Assumption</h3>
+                    <p id="wrongAssumption"></p>
+                </div>
+
+                <div class="output-section">
+                    <h3>Actual Driver (Which Gate Failed)</h3>
+                    <p id="actualDriver"></p>
+                </div>
+
+                <div class="output-section">
+                    <h3>Leverage Moment</h3>
+                    <p id="leverageMoment"></p>
+                </div>
+
+                <div class="output-section">
+                    <h3>Corrective Rule (Binary & Testable)</h3>
+                    <p id="correctiveRule"></p>
+                </div>
+
+                <div class="counter-moves">
+                    <h3 style="margin-bottom: 16px;">Counter-Moves by Root Cause</h3>
+                    <div id="counterMovesList"></div>
+                </div>
+
+                <div class="next-level">
+                    <h3>Next Rep Challenge</h3>
+                    <p id="nextChallenge"></p>
+                </div>
+
+                <div class="actions">
+                    <button class="btn-secondary" onclick="viewHistory()">View History</button>
+                    <button onclick="reset()">New Analysis</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="historySection" class="history-section" style="display: none;">
+            <h2 style="margin-bottom: 20px;">Session History</h2>
+            <div id="historyList"></div>
+        </div>
+
+        <div id="errorLibrary" class="error-library" style="display: none;">
+            <h2 style="margin-bottom: 20px;">Your Top Recurring Errors</h2>
+            <div id="errorList"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://shy-firefly-9ac5.joshuaoladipo1.workers.dev';
+        // API key is now secure in Cloudflare Worker
+        
+        // OpenAI API key for Whisper transcription
+        let OPENAI_API_KEY = localStorage.getItem('openai_api_key') || '';
+        
+        let currentLevel = parseInt(localStorage.getItem('mode1_level') || '1');
+        let sessionHistory = JSON.parse(localStorage.getItem('mode1_history') || '[]');
+        let errorLibrary = JSON.parse(localStorage.getItem('mode1_errors') || '{}');
+
+        document.getElementById('currentLevel').textContent = currentLevel;
+
+        // Initialize API key status
+        document.addEventListener('DOMContentLoaded', function() {
+            updateAPIKeyStatus();
+        });
+
+        function updateAPIKeyStatus() {
+            const statusDiv = document.getElementById('apiKeyStatus');
+            if (!statusDiv) return;
+            
+            if (OPENAI_API_KEY) {
+                const maskedKey = OPENAI_API_KEY.substring(0, 8) + '...' + OPENAI_API_KEY.substring(OPENAI_API_KEY.length - 4);
+                statusDiv.innerHTML = `
+                    <div style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: #0f172a; border-radius: 6px; font-size: 0.85rem; color: #10b981;">
+                        ✓ API Key Connected: ${maskedKey}
+                        <button onclick="resetAPIKey()" style="padding: 4px 8px; background: #334155; color: #e2e8f0; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem;">Reset</button>
+                    </div>
+                `;
+            } else {
+                statusDiv.innerHTML = `
+                    <div style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: #0f172a; border-radius: 6px; font-size: 0.85rem; color: #ef4444;">
+                        ✗ No API Key Set
+                        <button onclick="setAPIKey()" style="padding: 4px 8px; background: #3b82f6; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem;">Add Key</button>
+                    </div>
+                `;
+            }
+        }
+
+        function setAPIKey() {
+            const userKey = prompt(
+                'Enter your OpenAI API key:\n\n' +
+                'Get one at: https://platform.openai.com/api-keys\n' +
+                '(Saved locally in your browser)'
+            );
+            
+            if (userKey && userKey.trim()) {
+                OPENAI_API_KEY = userKey.trim();
+                localStorage.setItem('openai_api_key', OPENAI_API_KEY);
+                updateAPIKeyStatus();
+                alert('API key saved!');
+            }
+        }
+
+        function resetAPIKey() {
+            if (confirm('Remove saved API key?')) {
+                localStorage.removeItem('openai_api_key');
+                OPENAI_API_KEY = '';
+                updateAPIKeyStatus();
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+            
+            // Show/hide setup box based on tab
+            const setupBox = document.getElementById('audioSetupBox');
+            if (setupBox) {
+                setupBox.style.display = (tab === 'audio') ? 'block' : 'none';
+            }
+        }
+
+        // File upload handling
+        const fileUpload = document.getElementById('fileUpload');
+        const audioFile = document.getElementById('audioFile');
+        const audioFileName = document.getElementById('audioFileName');
+
+        fileUpload.addEventListener('click', () => audioFile.click());
+        
+        fileUpload.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUpload.classList.add('dragging');
+        });
+
+        fileUpload.addEventListener('dragleave', () => {
+            fileUpload.classList.remove('dragging');
+        });
+
+        fileUpload.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUpload.classList.remove('dragging');
+            if (e.dataTransfer.files.length) {
+                audioFile.files = e.dataTransfer.files;
+                audioFileName.textContent = `Selected: ${e.dataTransfer.files[0].name}`;
+            }
+        });
+
+        audioFile.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                const fileName = e.target.files[0].name;
+                audioFileName.textContent = `Selected: ${fileName}`;
+                
+                // Show setup box and transcribe button
+                document.getElementById('audioSetupBox').style.display = 'block';
+                document.getElementById('transcribeBtn').style.display = 'block';
+                document.getElementById('transcriptionStatus').textContent = '';
+            }
+        });
+
+        async function transcribeAudioFile() {
+            const file = audioFile.files[0];
+            const statusDiv = document.getElementById('transcriptionStatus');
+            const transcribeBtn = document.getElementById('transcribeBtn');
+
+            if (!file) {
+                alert('Please select an audio file first.');
+                return;
+            }
+
+            // Check API key
+            if (!OPENAI_API_KEY) {
+                statusDiv.innerHTML = '<span style="color: #ef4444;">No API key set. Please add your OpenAI API key in the setup box above.</span>';
+                return;
+            }
+
+            // Validate file size (max 25MB)
+            const maxSize = 25 * 1024 * 1024;
+            if (file.size > maxSize) {
+                statusDiv.innerHTML = '<span style="color: #ef4444;">File too large. Max 25MB. Use a shorter recording or compress the file.</span>';
+                return;
+            }
+
+            // Show loading
+            statusDiv.innerHTML = `<span style="color: #3b82f6;">Transcribing ${file.name}... This may take a minute.</span>`;
+            transcribeBtn.disabled = true;
+            transcribeBtn.textContent = 'Transcribing...';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('model', 'whisper-1');
+                formData.append('language', 'en');
+                formData.append('response_format', 'text');
+
+                const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${OPENAI_API_KEY}`
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    let errorMessage = 'Transcription failed';
+                    
+                    try {
+                        const errorJson = JSON.parse(errorText);
+                        errorMessage = errorJson.error?.message || errorMessage;
+                    } catch (e) {
+                        errorMessage = errorText || errorMessage;
+                    }
+                    
+                    throw new Error(errorMessage);
+                }
+
+                const transcript = await response.text();
+
+                if (!transcript || transcript.trim().length === 0) {
+                    throw new Error('Transcription returned empty. Audio may be unclear or silent.');
+                }
+
+                // Insert into text tab
+                document.getElementById('transcriptInput').value = transcript;
+                
+                statusDiv.innerHTML = `<span style="color: #10b981;">✓ Transcription complete! ${Math.round(file.size / 1024)}KB processed. Switch to Text Input tab to review and add context.</span>`;
+
+            } catch (error) {
+                console.error('Transcription error:', error);
+                
+                let errorMessage = error.message;
+                
+                if (errorMessage.includes('Invalid API key') || errorMessage.includes('Incorrect API key') || errorMessage.includes('401')) {
+                    localStorage.removeItem('openai_api_key');
+                    OPENAI_API_KEY = '';
+                    updateAPIKeyStatus();
+                    errorMessage = 'Invalid API key. Please add a valid OpenAI API key.';
+                }
+                
+                statusDiv.innerHTML = `<span style="color: #ef4444;">✗ ${errorMessage}</span>`;
+            } finally {
+                transcribeBtn.disabled = false;
+                transcribeBtn.textContent = 'Transcribe Audio';
+            }
+        }
+
+        async function transcribeAudio(audioFile) {
+            // Legacy function - redirects to new implementation
+            return transcribeAudioFile();
+        }
+
+        async function analyzeObjections() {
+            // Always use text tab since audio transcription populates text input
+            const transcript = document.getElementById('transcriptInput').value.trim();
+            const product = document.getElementById('productInput').value.trim();
+            const icp = document.getElementById('icpInput').value.trim();
+            const dealSize = document.getElementById('dealSizeInput').value.trim();
+            const stage = document.getElementById('stageInput').value;
+
+            if (!transcript) {
+                alert('Please paste your transcript or notes (or transcribe audio first)');
+                return;
+            }
+
+            document.getElementById('inputSection').style.display = 'none';
+            document.getElementById('loadingSection').style.display = 'block';
+
+            const levelConstraints = getLevelConstraints(currentLevel);
+            
+            const prompt = `You are analyzing a sales conversation using the Sales Doctrine framework.
+
+CONTEXT:
+- Product: ${product || 'Not specified'}
+- ICP: ${icp || 'Not specified'}
+- Deal Size: ${dealSize || 'Not specified'}
+- Stage: ${stage}
+- Current Level: ${currentLevel}
+- Level Constraints: ${levelConstraints}
+
+TRANSCRIPT/NOTES:
+${transcript}
+
+YOUR TASK:
+1. Extract all objections as exact quotes
+2. Map each objection to ONE root cause:
+   - Trust (don't believe you/product works)
+   - Risk (personal/organizational danger)
+   - Money (budget/pricing concern)
+   - Timing (not now/other priorities)
+   - Authority (can't make decision)
+   - Need (no pain/consequence)
+   - Politics (internal resistance)
+   - Competition (comparing vendors)
+   - Effort (too hard to implement)
+
+3. Run the Diagnostic Tree:
+   - Stakes Gate: Is there real consequence to inaction?
+   - Authority Gate: Can this person decide?
+   - Process Gate: Is there a clear path forward?
+   
+4. Identify which gate FAILED (if any)
+
+5. Score the rep's behavior (0-100):
+   - Root Cause Accuracy: Did they identify the real problem? (0-25)
+   - Gate Classification: Did they test the right gate? (0-25)  
+   - Question Quality: Did they ask diagnostic questions or defend? (0-25)
+   - Control: Who asked more questions? Did they hold frame? (0-25)
+
+6. Detect fatal errors for Level ${currentLevel}:
+   ${getFatalErrorsForLevel(currentLevel)}
+
+RESPOND IN THIS EXACT FORMAT:
+
+SCORES:
+Total: [0-100]
+Root Cause: [0-25]
+Gate Classification: [0-25]
+Control: [0-25]
+
+FATAL ERRORS:
+[List any fatal errors, or "None"]
+
+OUTCOME:
+[1 factual line, no adjectives]
+
+WRONG ASSUMPTION:
+[1 line - what rep thought was true]
+
+ACTUAL DRIVER:
+[1-2 lines - which gate failed: Stakes/Authority/Process and why]
+
+LEVERAGE MOMENT:
+[1 line - exact moment control was lost/gained]
+
+CORRECTIVE RULE:
+[1 line, binary and testable - format: "If X by question N, then Y"]
+
+COUNTER-MOVES (3 for the PRIMARY root cause):
+1. [Root cause category]: [Specific move] - "[Example line]"
+2. [Root cause category]: [Specific move] - "[Example line]"
+3. [Root cause category]: [Specific move] - "[Example line]"
+
+NEXT REP CHALLENGE:
+[Harder constraint based on their level - be specific about what they must do differently]`;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 2000,
+                        messages: [{
+                            role: 'user',
+                            content: prompt
+                        }]
+                    })
+                });
+
+                const data = await response.json();
+                const result = data.content[0].text;
+                
+                displayResults(result, transcript, product, icp, dealSize, stage);
+                
+            } catch (error) {
+                alert('Error analyzing objections: ' + error.message);
+                document.getElementById('inputSection').style.display = 'block';
+                document.getElementById('loadingSection').style.display = 'none';
+            }
+        }
+
+        function getLevelConstraints(level) {
+            if (level >= 20) return "Convert objection into commitment test (no defending, pure diagnosis)";
+            if (level >= 15) return "Respond without defending yourself (only questions and reframes)";
+            if (level >= 10) return "Respond in ≤20 words";
+            if (level >= 5) return "Ask 2 diagnostic questions before responding";
+            return "Classify root cause correctly";
+        }
+
+        function getFatalErrorsForLevel(level) {
+            const errors = [];
+            if (level >= 5) errors.push("- Responding without asking 2 questions first");
+            if (level >= 10) errors.push("- Response longer than 20 words");
+            if (level >= 15) errors.push("- Defending yourself or the product");
+            if (level >= 20) errors.push("- Not converting objection into commitment test");
+            return errors.length ? errors.join('\n   ') : "- None for Level 1-4";
+        }
+
+        function displayResults(result, transcript, product, icp, dealSize, stage) {
+            document.getElementById('loadingSection').style.display = 'none';
+            document.getElementById('resultsSection').classList.add('visible');
+
+            const parsed = parseAIResponse(result);
+            
+            // Display scores
+            document.getElementById('totalScore').textContent = parsed.scores.total;
+            document.getElementById('rootCauseScore').textContent = parsed.scores.rootCause;
+            document.getElementById('gateScore').textContent = parsed.scores.gate;
+            document.getElementById('controlScore').textContent = parsed.scores.control;
+
+            // Display fatal errors if any
+            const fatalErrorSection = document.getElementById('fatalErrorSection');
+            if (parsed.fatalErrors && parsed.fatalErrors !== 'None') {
+                fatalErrorSection.innerHTML = `<div class="fatal-error"><strong>⚠️ Fatal Errors:</strong><br>${parsed.fatalErrors}</div>`;
+            } else if (parsed.scores.total >= 80) {
+                fatalErrorSection.innerHTML = `<div class="success-message"><strong>✓ Clean Rep:</strong> No fatal errors. You're ready for the next level.</div>`;
+            } else {
+                fatalErrorSection.innerHTML = '';
+            }
+
+            // Display 5-line output
+            document.getElementById('outcome').textContent = parsed.outcome;
+            document.getElementById('wrongAssumption').textContent = parsed.wrongAssumption;
+            document.getElementById('actualDriver').textContent = parsed.actualDriver;
+            document.getElementById('leverageMoment').textContent = parsed.leverageMoment;
+            document.getElementById('correctiveRule').textContent = parsed.correctiveRule;
+
+            // Display counter-moves
+            const counterMovesList = document.getElementById('counterMovesList');
+            counterMovesList.innerHTML = parsed.counterMoves.map(move => `
+                <div class="counter-move">
+                    <div class="counter-move-title">${move.category}</div>
+                    <div>${move.move}</div>
+                    <div class="counter-move-line">${move.line}</div>
+                </div>
+            `).join('');
+
+            // Display next challenge
+            document.getElementById('nextChallenge').textContent = parsed.nextChallenge;
+
+            // Save to history
+            const session = {
+                timestamp: Date.now(),
+                level: currentLevel,
+                score: parsed.scores.total,
+                product,
+                icp,
+                stage,
+                correctiveRule: parsed.correctiveRule,
+                actualDriver: parsed.actualDriver
+            };
+            sessionHistory.unshift(session);
+            if (sessionHistory.length > 50) sessionHistory = sessionHistory.slice(0, 50);
+            localStorage.setItem('mode1_history', JSON.stringify(sessionHistory));
+
+            // Update error library
+            if (parsed.actualDriver) {
+                const errorKey = parsed.actualDriver.substring(0, 100);
+                errorLibrary[errorKey] = (errorLibrary[errorKey] || 0) + 1;
+                localStorage.setItem('mode1_errors', JSON.stringify(errorLibrary));
+            }
+
+            // Check level progression
+            checkLevelProgression(parsed.scores.total, parsed.fatalErrors === 'None');
+        }
+
+        function parseAIResponse(text) {
+            const lines = text.split('\n').filter(l => l.trim());
+            
+            const result = {
+                scores: {
+                    total: 0,
+                    rootCause: 0,
+                    gate: 0,
+                    control: 0
+                },
+                fatalErrors: 'None',
+                outcome: '',
+                wrongAssumption: '',
+                actualDriver: '',
+                leverageMoment: '',
+                correctiveRule: '',
+                counterMoves: [],
+                nextChallenge: ''
+            };
+
+            let section = '';
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                
+                if (line.startsWith('SCORES:')) section = 'scores';
+                else if (line.startsWith('FATAL ERRORS:')) section = 'fatalErrors';
+                else if (line.startsWith('OUTCOME:')) section = 'outcome';
+                else if (line.startsWith('WRONG ASSUMPTION:')) section = 'wrongAssumption';
+                else if (line.startsWith('ACTUAL DRIVER:')) section = 'actualDriver';
+                else if (line.startsWith('LEVERAGE MOMENT:')) section = 'leverageMoment';
+                else if (line.startsWith('CORRECTIVE RULE:')) section = 'correctiveRule';
+                else if (line.startsWith('COUNTER-MOVES')) section = 'counterMoves';
+                else if (line.startsWith('NEXT REP CHALLENGE:')) section = 'nextChallenge';
+                else {
+                    if (section === 'scores') {
+                        if (line.includes('Total:')) result.scores.total = parseInt(line.match(/\d+/)[0]);
+                        if (line.includes('Root Cause:')) result.scores.rootCause = parseInt(line.match(/\d+/)[0]);
+                        if (line.includes('Gate Classification:')) result.scores.gate = parseInt(line.match(/\d+/)[0]);
+                        if (line.includes('Control:')) result.scores.control = parseInt(line.match(/\d+/)[0]);
+                    }
+                    else if (section === 'fatalErrors' && line && !line.startsWith('[')) {
+                        result.fatalErrors = line;
+                    }
+                    else if (section === 'outcome' && line && !line.startsWith('[')) {
+                        result.outcome = line;
+                    }
+                    else if (section === 'wrongAssumption' && line && !line.startsWith('[')) {
+                        result.wrongAssumption = line;
+                    }
+                    else if (section === 'actualDriver' && line && !line.startsWith('[')) {
+                        result.actualDriver += (result.actualDriver ? ' ' : '') + line;
+                    }
+                    else if (section === 'leverageMoment' && line && !line.startsWith('[')) {
+                        result.leverageMoment = line;
+                    }
+                    else if (section === 'correctiveRule' && line && !line.startsWith('[')) {
+                        result.correctiveRule = line;
+                    }
+                    else if (section === 'counterMoves' && line.match(/^\d+\./)) {
+                        const match = line.match(/\[(.+?)\]:\s*(.+?)\s*-\s*"(.+?)"/);
+                        if (match) {
+                            result.counterMoves.push({
+                                category: match[1],
+                                move: match[2],
+                                line: match[3]
+                            });
+                        }
+                    }
+                    else if (section === 'nextChallenge' && line && !line.startsWith('[')) {
+                        result.nextChallenge += (result.nextChallenge ? ' ' : '') + line;
+                    }
+                }
+            }
+            
+            return result;
+        }
+
+        function checkLevelProgression(score, noFatalErrors) {
+            // Need 2 consecutive scores ≥80 with no fatal errors to level up
+            const recentScores = sessionHistory.slice(0, 2).map(s => s.score);
+            
+            if (score >= 80 && noFatalErrors && recentScores.length >= 2 && recentScores.every(s => s >= 80)) {
+                if (currentLevel < 20) {
+                    currentLevel++;
+                    localStorage.setItem('mode1_level', currentLevel);
+                    document.getElementById('currentLevel').textContent = currentLevel;
+                    
+                    const levelUpMsg = document.createElement('div');
+                    levelUpMsg.className = 'success-message';
+                    levelUpMsg.innerHTML = `<strong>🎯 LEVEL UP!</strong><br>You've progressed to Level ${currentLevel}. New constraints unlocked.`;
+                    document.getElementById('fatalErrorSection').insertAdjacentElement('afterend', levelUpMsg);
+                }
+            }
+        }
+
+        function viewHistory() {
+            document.getElementById('resultsSection').classList.remove('visible');
+            document.getElementById('historySection').style.display = 'block';
+            
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = sessionHistory.map(session => `
+                <div class="history-item">
+                    <div class="history-header">
+                        <span class="history-date">${new Date(session.timestamp).toLocaleDateString()} - Level ${session.level}</span>
+                        <span class="history-score">${session.score}/100</span>
+                    </div>
+                    <div style="font-size: 0.9rem; color: #94a3b8;">${session.correctiveRule}</div>
+                </div>
+            `).join('');
+
+            // Show error library
+            document.getElementById('errorLibrary').style.display = 'block';
+            const errorList = document.getElementById('errorList');
+            const topErrors = Object.entries(errorLibrary)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+            
+            errorList.innerHTML = topErrors.map(([error, count]) => `
+                <div class="error-item">
+                    <span>${error}</span>
+                    <span class="error-count">×${count}</span>
+                </div>
+            `).join('');
+        }
+
+        function reset() {
+            document.getElementById('resultsSection').classList.remove('visible');
+            document.getElementById('historySection').style.display = 'none';
+            document.getElementById('errorLibrary').style.display = 'none';
+            document.getElementById('inputSection').style.display = 'block';
+            
+            document.getElementById('transcriptInput').value = '';
+            document.getElementById('audioFileName').textContent = '';
+            audioFile.value = '';
+        }
+
+        // Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:text/javascript;base64,');
+        }
+    </script>
+</body>
+</html>
